@@ -60,21 +60,24 @@ DROP POLICY IF EXISTS customer_own_orders ON orders;
 DROP POLICY IF EXISTS district_admin_orders ON orders;
 DROP POLICY IF EXISTS admin_all_orders ON orders;
 
--- TODO: CREATE POLICY customer_own_orders ON orders FOR SELECT TO app_customer
---   USING (customer_id IN (
---     SELECT c.customer_id FROM customers c
---     WHERE c.customer_unique_id = current_setting('app.current_person_id', true)
---   ));
+CREATE POLICY customer_own_orders ON orders
+  FOR SELECT TO app_customer
+  USING (customer_id IN (
+    SELECT c.customer_id FROM customers c
+    WHERE c.customer_unique_id = current_setting('app.current_person_id', true)
+  ));
 
--- TODO: CREATE POLICY district_admin_orders ON orders FOR SELECT TO app_district_admin
---   USING (customer_id IN (
---     SELECT c.customer_id FROM customers c
---     WHERE c.customer_state = current_setting('app.current_district', true)
---   ));
+CREATE POLICY district_admin_orders ON orders
+  FOR SELECT TO app_district_admin
+  USING (customer_id IN (
+    SELECT c.customer_id FROM customers c
+    WHERE c.customer_state = current_setting('app.current_district', true)
+  ));
 
--- app_admin needs to see everything -- either add a permissive policy for
--- app_admin with USING (true), or research BYPASSRLS. Either is fine;
--- explain your choice in a one-line comment.
+-- Using an explicit permissive SELECT policy instead of BYPASSRLS keeps RLS active on all tables and scopes admin access specifically to SELECT on orders.
+CREATE POLICY admin_all_orders ON orders
+  FOR SELECT TO app_admin
+  USING (true);
 
 -- 3. The query the widget displays -- leave this as-is. What comes back
 -- depends entirely on your policies above and which role the backend

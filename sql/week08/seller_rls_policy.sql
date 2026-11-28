@@ -21,8 +21,9 @@ GRANT SELECT ON order_items TO app_seller;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS seller_own_items ON order_items;
 
--- TODO: CREATE POLICY seller_own_items ON order_items FOR SELECT TO app_seller
---   USING (seller_id = current_setting('app.current_seller_id', true));
+CREATE POLICY seller_own_items ON order_items
+  FOR SELECT TO app_seller
+  USING (seller_id = current_setting('app.current_seller_id', true));
 
 -- @switch-role
 SELECT order_id, order_item_id, seller_id, price
