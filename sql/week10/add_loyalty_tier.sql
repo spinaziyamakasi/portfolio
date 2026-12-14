@@ -13,8 +13,31 @@
 --    expression inside ORDER BY lets you define a custom sort order that
 --    doesn't have to match the text values alphabetically.
 
--- TODO: ALTER TABLE customers ADD COLUMN ...
--- TODO: UPDATE customers SET loyalty_tier = ...
+ALTER TABLE customers
+ADD COLUMN IF NOT EXISTS loyalty_tier TEXT;
 
-SELECT NULL::text AS loyalty_tier, NULL::bigint AS customer_count
-WHERE FALSE;
+UPDATE customers c
+SET loyalty_tier = CASE
+    WHEN counts.order_count >= 4 THEN 'platinum'
+    WHEN counts.order_count >= 2 THEN 'gold'
+    ELSE 'standard'
+END
+FROM (
+    SELECT c2.customer_unique_id, COUNT(o.order_id) AS order_count
+    FROM customers c2
+    LEFT JOIN orders o ON o.customer_id = c2.customer_id
+    GROUP BY c2.customer_unique_id
+) counts
+WHERE c.customer_unique_id = counts.customer_unique_id;
+
+SELECT
+    loyalty_tier,
+    COUNT(*) AS customer_count
+FROM customers
+GROUP BY loyalty_tier
+ORDER BY CASE loyalty_tier
+    WHEN 'platinum' THEN 1
+    WHEN 'gold' THEN 2
+    WHEN 'standard' THEN 3
+    ELSE 4
+END;

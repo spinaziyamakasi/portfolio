@@ -14,9 +14,18 @@
 --    there can be hundreds of priority orders, and the widget only needs
 --    to show the most urgent 20.
 
--- TODO: ALTER TABLE ...
--- TODO: UPDATE ...
+ALTER TABLE orders
+ADD COLUMN IF NOT EXISTS is_priority BOOLEAN NOT NULL DEFAULT false;
 
-SELECT NULL::text AS order_id, NULL::timestamp AS order_purchase_timestamp,
-       NULL::timestamp AS order_estimated_delivery_date
-WHERE FALSE;
+UPDATE orders
+SET is_priority = true
+WHERE (order_estimated_delivery_date - order_purchase_timestamp) < INTERVAL '7 days';
+
+SELECT
+    order_id,
+    order_purchase_timestamp,
+    order_estimated_delivery_date
+FROM orders
+WHERE is_priority = true
+ORDER BY order_estimated_delivery_date ASC, order_id ASC
+FETCH FIRST 20 ROWS ONLY;

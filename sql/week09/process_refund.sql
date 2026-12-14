@@ -17,24 +17,25 @@
 -- 1. Trigger function + trigger
 CREATE OR REPLACE FUNCTION log_order_status_change() RETURNS trigger AS $$
 BEGIN
-  -- TODO: IF NEW.order_status IS DISTINCT FROM OLD.order_status THEN
-  --         INSERT INTO order_status_history (order_id, old_status, new_status)
-  --         VALUES (OLD.order_id, OLD.order_status, NEW.order_status);
-  --       END IF;
+  IF NEW.order_status IS DISTINCT FROM OLD.order_status THEN
+    INSERT INTO order_status_history (order_id, old_status, new_status)
+    VALUES (OLD.order_id, OLD.order_status, NEW.order_status);
+  END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_log_order_status_change ON orders;
--- TODO: CREATE TRIGGER trg_log_order_status_change
---   AFTER UPDATE ON orders
---   FOR EACH ROW EXECUTE FUNCTION log_order_status_change();
+CREATE TRIGGER trg_log_order_status_change
+  AFTER UPDATE ON orders
+  FOR EACH ROW EXECUTE FUNCTION log_order_status_change();
 
 -- 2. Refund procedure
 CREATE OR REPLACE PROCEDURE refund_order(p_order_id text) AS $$
 BEGIN
-  -- TODO: UPDATE orders SET order_status = 'canceled' WHERE order_id = p_order_id;
-  NULL;
+  UPDATE orders
+  SET order_status = 'canceled'
+  WHERE order_id = p_order_id;
 END;
 $$ LANGUAGE plpgsql;
 
